@@ -24,6 +24,12 @@ export const Col = {
   structures: `${NS}structures`,
   style: `${NS}STRING style`,
   enhancedLabel: `${NS}enhancedLabel Passthrough`,
+  smiles: `${NS}smiles`,
+  interactorScore: `${NS}interactor score`,
+  tmForeground: `${NS}textmining foreground`,
+  tmBackground: `${NS}textmining background`,
+  tmScore: `${NS}textmining score`,
+  diseaseScore: `${NS}disease score`,
 
   // edge
   interaction: 'interaction',
@@ -70,3 +76,12 @@ export const ENHANCED_LABEL =
   'label: attribute="display name" labelsize=12 labelAlignment=left position=northeast ' +
   'outline=true outlineColor=white outlineTransparency=95 outlineWidth=10 ' +
   'background=false color=black dropShadow=false'
+
+/** Compounds get the label centered above the node. */
+export const ENHANCED_LABEL_COMPOUND =
+  'label: attribute="display name" labelsize=12 labelAlignment=middle position=north ' +
+  'outline=true outlineColor=white outlineTransparency=95 outlineWidth=10 ' +
+  'background=false color=black dropShadow=false'
+
+/** Columns desktop creates as Integer; everything numeric else is Double. */
+export const INTEGER_COLUMNS = [`${NS}textmining foreground`, `${NS}textmining background`]

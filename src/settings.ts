@@ -13,6 +13,8 @@ export interface QuerySettings {
   /** 0–100 */
   confidence: number
   additionalNodes: number
+  /** Disease and PubMed queries: the most proteins to take (desktop's maxProteins). */
+  maxProteins: number
   networkType: NetworkType
   /** Desktop's "Show STRING colors". */
   stringColors: boolean
@@ -22,6 +24,7 @@ export const DEFAULTS: QuerySettings = {
   species: HUMAN,
   confidence: 40,
   additionalNodes: 0,
+  maxProteins: 100,
   networkType: 'functional',
   stringColors: true,
 }

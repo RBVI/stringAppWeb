@@ -22,7 +22,7 @@ import { toCx2 } from './model/cx2'
 import { loadSpecies, type Species } from './model/species'
 import { stringStyle } from './model/style'
 import { getSettings, type QuerySettings } from './settings'
-import { saveNetworkMeta, type StringNetworkMeta } from './networkMeta'
+import { saveNetworkMeta, type StringDatabase, type StringNetworkMeta } from './networkMeta'
 
 /** Split what was typed into terms: newlines, commas, semicolons, tabs or spaces. */
 export function splitTerms(text: string): string[] {
@@ -61,11 +61,12 @@ export function networkTypeLabel(type: NetworkType): string {
 export function networkAttributes(
   s: Pick<QuerySettings, 'confidence' | 'networkType'> & { species: Species },
   dataVersion: string,
+  database: StringDatabase = 'string-db',
 ): Row {
   return {
     [Col.confidence]: s.confidence / 100,
     [Col.networkType]: networkTypeLabel(s.networkType),
-    [Col.database]: 'string-db',
+    [Col.database]: database,
     [Col.netSpecies]: s.species.name,
     [Col.dataVersion]: dataVersion,
     [Col.uri]: `${JENSENLAB_API}network`,
@@ -193,12 +194,17 @@ export async function proteinQuery(
 export function createStringNetwork(
   apis: AppContextApis,
   built: BuiltNetwork,
-  opts: { name: string; settings: Pick<QuerySettings, 'confidence' | 'networkType' | 'stringColors' | 'species'>; dataVersion: string },
+  opts: {
+    name: string
+    settings: Pick<QuerySettings, 'confidence' | 'networkType' | 'stringColors' | 'species'>
+    dataVersion: string
+    database?: StringDatabase
+  },
 ): IdType {
   const nodeNames = [...built.nodes.values()].map((n) => String(n.row[Col.name]))
   const { cx2 } = toCx2(built, {
     name: opts.name,
-    networkAttributes: networkAttributes(opts.settings, opts.dataVersion),
+    networkAttributes: networkAttributes(opts.settings, opts.dataVersion, opts.database),
     visualProperties: stringStyle({ nodeNames, stringColors: opts.settings.stringColors }),
   })
   const res = apis.network.createNetworkFromCx2({ cxData: cx2 })

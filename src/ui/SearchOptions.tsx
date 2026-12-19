@@ -24,8 +24,28 @@ const filter = createFilterOptions<Species>({
   stringify: (s) => `${s.name} ${s.officialName} ${s.alias ?? ''} ${s.taxId}`,
 })
 
-export default function SearchOptions({ requestClose }: NetworkSearchOptionsHostProps) {
+/**
+ * What the options apply to: a protein query, a compound query (no
+ * regulatory network) or a disease / PubMed query (a maximum number of
+ * proteins instead of additional interactors).
+ */
+export type QueryKind = 'protein' | 'compound' | 'textmining'
+
+export function ProteinOptions(props: NetworkSearchOptionsHostProps) {
+  return <SearchOptions {...props} kind="protein" />
+}
+
+export function CompoundOptions(props: NetworkSearchOptionsHostProps) {
+  return <SearchOptions {...props} kind="compound" />
+}
+
+export function TextMiningOptions(props: NetworkSearchOptionsHostProps) {
+  return <SearchOptions {...props} kind="textmining" />
+}
+
+export default function SearchOptions({ requestClose, kind = 'protein' }: NetworkSearchOptionsHostProps & { kind?: QueryKind }) {
   const s = useSettings()
+  const types = kind === 'compound' ? NETWORK_TYPES.filter((t) => t.value !== 'regulatory') : NETWORK_TYPES
   const [species, setSpecies] = useState<Species[]>([s.species])
   useEffect(() => {
     let live = true
@@ -69,24 +89,35 @@ export default function SearchOptions({ requestClose }: NetworkSearchOptionsHost
         />
       </Box>
 
-      <TextField
-        size="small"
-        type="number"
-        label="Maximum additional interactors"
-        helperText="A single protein with 0 gets 10, as on the STRING site"
-        inputProps={{ min: 0, max: 500 }}
-        value={s.additionalNodes}
-        onChange={(e) => setSettings({ additionalNodes: Math.max(0, Math.min(500, Number(e.target.value) || 0)) })}
-      />
+      {kind === 'textmining' ? (
+        <TextField
+          size="small"
+          type="number"
+          label="Maximum number of proteins"
+          inputProps={{ min: 1, max: 2000 }}
+          value={s.maxProteins}
+          onChange={(e) => setSettings({ maxProteins: Math.max(1, Math.min(2000, Number(e.target.value) || 1)) })}
+        />
+      ) : (
+        <TextField
+          size="small"
+          type="number"
+          label="Maximum additional interactors"
+          helperText={`A single ${kind === 'compound' ? 'term' : 'protein'} with 0 gets 10, as on the STRING site`}
+          inputProps={{ min: 0, max: 500 }}
+          value={s.additionalNodes}
+          onChange={(e) => setSettings({ additionalNodes: Math.max(0, Math.min(500, Number(e.target.value) || 0)) })}
+        />
+      )}
 
       <TextField
         size="small"
         select
         label="Network type"
-        value={s.networkType}
+        value={kind === 'compound' && s.networkType === 'regulatory' ? 'functional' : s.networkType}
         onChange={(e) => setSettings({ networkType: e.target.value as NetworkType })}
       >
-        {NETWORK_TYPES.map((t) => (
+        {types.map((t) => (
           <MenuItem key={t.value} value={t.value}>
             {t.label}
           </MenuItem>

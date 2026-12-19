@@ -239,3 +239,24 @@ export function toTsv(terms: EnrichmentTerm[]): string {
   }
   return lines.join('\n') + '\n'
 }
+
+/** STRING describes a publication as "(2020) Title"; desktop shows the year in its own column. */
+export function splitPublication(description: string): { year: string; title: string } {
+  const m = /^\((\d{4})\)\s*(.*)$/s.exec(description)
+  return m ? { year: m[1], title: m[2] } : { year: '', title: description }
+}
+
+/** ExportPublicationsTask: one row per publication, tab separated. */
+export function publicationsTsv(terms: EnrichmentTerm[]): string {
+  const clean = (s: string) => s.replace(/[\t\r\n]+/g, ' ')
+  const lines = [['PMID', 'year', 'title', 'FDR value', '# genes', '# background genes', 'genes'].join('\t')]
+  for (const t of terms) {
+    const { year, title } = splitPublication(t.description)
+    lines.push(
+      [t.name.replace(/^PMID:/, ''), year, title, t.fdr, t.stringIds.length, t.genesBG, t.genes.join('|')]
+        .map((v) => clean(String(v)))
+        .join('\t'),
+    )
+  }
+  return lines.join('\n') + '\n'
+}

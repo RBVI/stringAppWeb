@@ -17,6 +17,7 @@ import {
   Select,
   Slider,
   Stack,
+  Tab,
   Table,
   TableBody,
   TableCell,
@@ -24,8 +25,10 @@ import {
   TableHead,
   TableRow,
   TextField,
+  Tabs,
   Tooltip,
   Typography,
+  Link,
 } from '@mui/material'
 import type { AppContextApis, IdType } from 'cyweb/ApiTypes'
 import { useCyWebEvent } from 'cyweb/EventBus'
@@ -54,6 +57,8 @@ import {
   chartedTerms,
   filterTerms,
   presentCategories,
+  publicationsTsv,
+  splitPublication,
   toTsv,
 } from '../enrichment/terms'
 import { getNetworkMeta } from '../networkMeta'
@@ -82,15 +87,100 @@ export default function EnrichmentPanel() {
   if (!networkId) return <Note text="No network." />
   if (!meta) return <Note text="The current network is not a STRING network." />
   const result = getEnrichment(apis, networkId)
+  return <Views apis={apis} networkId={networkId} result={result} bump={bump} tick={tick} />
+}
+
+/** Desktop's STRING Enrichment and STRING Publications panels, as two views of one retrieval. */
+function Views(props: {
+  apis: AppContextApis
+  networkId: IdType
+  result: EnrichmentResult | null
+  bump: () => void
+  tick: number
+}) {
+  const { apis, networkId, result, bump, tick } = props
+  const [view, setView] = useState(0)
   return (
     <Stack sx={{ height: '100%', minHeight: 0 }}>
       <RetrieveSection key={networkId} apis={apis} networkId={networkId} result={result} onDone={bump} tick={tick} />
       {result && (
         <>
           <Divider />
-          <ResultSection apis={apis} networkId={networkId} result={result} onChange={bump} tick={tick} />
+          <Tabs value={view} onChange={(_, v) => setView(v)} variant="fullWidth" sx={{ minHeight: 36 }}>
+            <Tab sx={{ minHeight: 36 }} label={`Functional enrichment (${result.terms.length})`} />
+            <Tab sx={{ minHeight: 36 }} label={`Publications (${result.publications.length})`} />
+          </Tabs>
+          {view === 0 ? (
+            <ResultSection apis={apis} networkId={networkId} result={result} onChange={bump} tick={tick} />
+          ) : (
+            <PublicationsSection apis={apis} networkId={networkId} result={result} />
+          )}
         </>
       )}
+    </Stack>
+  )
+}
+
+function PublicationsSection(props: { apis: AppContextApis; networkId: IdType; result: EnrichmentResult }) {
+  const { apis, networkId, result } = props
+  const store = getEnrichmentStore(apis, networkId)
+  const pubs = result.publications
+  if (!pubs.length)
+    return <Note text="STRING found no enriched publications. They need enough proteins mentioned together in the literature." />
+  return (
+    <Stack sx={{ flex: 1, minHeight: 0 }}>
+      <Stack direction="row" spacing={1} alignItems="center" sx={{ p: 1.5 }}>
+        <Typography variant="caption" color="text.secondary" sx={{ flex: 1 }}>
+          {pubs.length} publications in which these proteins are mentioned more often than expected. Click a row to select
+          its proteins.
+        </Typography>
+        <Button
+          size="small"
+          onClick={() => downloadTsv(`STRING Publications ${store?.current ?? 'All'}.tsv`, publicationsTsv(pubs))}
+        >
+          Export
+        </Button>
+      </Stack>
+      <TableContainer sx={{ flex: 1, minHeight: 0 }}>
+        <Table size="small" stickyHeader>
+          <TableHead>
+            <TableRow>
+              <TableCell>PMID</TableCell>
+              <TableCell>Year</TableCell>
+              <TableCell>Title</TableCell>
+              <TableCell align="right">FDR</TableCell>
+              <TableCell align="right">Genes</TableCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {pubs.map((t) => {
+              const { year, title } = splitPublication(t.description)
+              const pmid = t.name.replace(/^PMID:/, '')
+              return (
+                <TableRow key={t.name} hover sx={{ cursor: 'pointer' }} onClick={() => selectTermNodes(apis, networkId, [t])}>
+                  <TableCell sx={{ fontSize: 12 }} onClick={(e) => e.stopPropagation()}>
+                    <Link href={`https://pubmed.ncbi.nlm.nih.gov/${pmid}/`} target="_blank" rel="noopener">
+                      {pmid}
+                    </Link>
+                  </TableCell>
+                  <TableCell sx={{ fontSize: 12 }}>{year}</TableCell>
+                  <TableCell sx={{ fontSize: 12 }}>
+                    <Tooltip title={t.genes.join(', ')}>
+                      <span>{title}</span>
+                    </Tooltip>
+                  </TableCell>
+                  <TableCell align="right" sx={{ fontSize: 12 }}>
+                    {fmt(t.fdr)}
+                  </TableCell>
+                  <TableCell align="right" sx={{ fontSize: 12 }}>
+                    {t.stringIds.length}
+                  </TableCell>
+                </TableRow>
+              )
+            })}
+          </TableBody>
+        </Table>
+      </TableContainer>
     </Stack>
   )
 }

@@ -13,6 +13,13 @@ import type { NetworkType } from './api/string'
 import { Col } from './model/columns'
 import type { Species } from './model/species'
 
+/**
+ * Desktop's `database` network attribute: `string-db` for networks from the
+ * STRING API, `stitch` for compound networks and `string` for cross-species
+ * networks, both from the Jensen Lab API.
+ */
+export type StringDatabase = 'string-db' | 'stitch' | 'string'
+
 export interface StringNetworkMeta {
   species: Species
   confidence: number
@@ -21,6 +28,12 @@ export interface StringNetworkMeta {
   /** STRING id -> query term, for the query nodes. */
   queryTerms: Record<string, string>
   directed: boolean
+  /** Missing means `string-db` (networks from before phase 3). */
+  database?: StringDatabase
+}
+
+export function databaseOf(meta: StringNetworkMeta): StringDatabase {
+  return meta.database ?? 'string-db'
 }
 
 const KEY = 'network'

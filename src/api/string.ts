@@ -2,7 +2,8 @@
 import { postForm } from './http'
 
 export const STRING_API = 'https://string-db.org/api/'
-export const JENSENLAB_API = 'https://api.jensenlab.org/'
+/** Desktop stringApp 2.3's server config (jensenlab.org/assets/stringapp/string_app_v2_3_0.json). */
+export const JENSENLAB_API = 'https://api12b.jensenlab.org/'
 
 export type NetworkType = 'functional' | 'physical' | 'regulatory'
 

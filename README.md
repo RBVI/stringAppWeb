@@ -9,7 +9,7 @@ style, so a network made here opens in Cytoscape Desktop as a STRING network.
 
 ## Status
 
-Phases 1 (core) and 2 (enrichment) are done.
+Phases 1 (core), 2 (enrichment) and 3 (other queries) are done.
 
 Core:
 
@@ -48,12 +48,32 @@ Enrichment, in a **STRING Enrichment** tab of the right panel:
 - **Export** the shown terms as TSV.
 - Results are kept in the app's network data and exported with the network.
 
+Other queries, as more providers in the search bar and an Apps menu item:
+
+- **STRING disease query**: proteins most associated with a disease in
+  DISEASES, up to a maximum number. When several diseases match, a dialog
+  lists them; the only match, or the only exact one, is used directly.
+  Nodes get desktop's `stringdb::disease score`.
+- **STRING PubMed query**: proteins mentioned in the abstracts a PubMed query
+  finds (up to 40,000 articles, as desktop), with
+  `stringdb::textmining score`, `foreground` and `background`.
+- **STITCH compound query**: compounds and proteins, from the Jensen Lab
+  API. Compound nodes have desktop's columns (SMILES, structure drawing in
+  `stringdb::STRING style`, long names shortened), and edges are `pc`, `cc`
+  or `pp`. Confidence changes and Expand (with proteins or compounds) work
+  on these networks too.
+- **Apps ▸ STRING: species network**: every interaction within a species
+  (from STRING), or between a host and a pathogen (from the Jensen Lab
+  API, using desktop's list of species pairs). Interspecies edges are marked.
+- The STRING panel shows compound drawings, SMILES and PubChem links, and
+  disease and text mining scores.
+- The enrichment tab has a **Publications** view: the enriched PubMed
+  articles with year, title, FDR and genes, a link to PubMed, row selection
+  and export.
+
 Planned, toward parity with desktop:
 
-1. **Other queries**: PubMed, disease, compound (STITCH), cross-species; text
-   mining; publications (the publication terms from enrichment are already
-   kept).
-2. **Node graphics**: glass-ball and flat node designs, STRING-style
+1. **Node graphics**: glass-ball and flat node designs, STRING-style
    (enhanced) labels, structure images on nodes. Desktop draws these through
    its own `string:` custom graphics, so this needs a node-graphics render hook.
 
@@ -75,6 +95,16 @@ Planned, toward parity with desktop:
   web apps cannot create; they live in the app's network data instead.
 - No enrichment map network yet, and the palette is fixed to ColorBrewer
   Paired (desktop's default).
+- STITCH's own name lookup (stitch.embl.de, now stitch-db.org) does not
+  allow calls from a web page, so compounds are found with the Jensen Lab
+  `EntityQuery`, which desktop already uses after STITCH.
+- Jensen Lab calls go to `api12b.jensenlab.org`, the server desktop
+  stringApp 2.3's configuration names.
+- Whole-species networks over 250,000 edges are refused, to keep the
+  browser responsive; STRING itself sends nothing for the whole human
+  network. Desktop has no limit.
+- Cross-species networks cannot be expanded or have their confidence
+  lowered.
 - A STRING network made elsewhere (for example in Cytoscape Desktop) is
   recognized from its node table; its confidence and network type are
   assumed (0.40, full network) until changed here.

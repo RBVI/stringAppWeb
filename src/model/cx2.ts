@@ -1,7 +1,7 @@
 /** A built STRING network -> one CX2 document for network.createNetworkFromCx2. */
 import type { Cx2, ValueType } from 'cyweb/ApiTypes'
 
-import { EVIDENCE } from './columns'
+import { EVIDENCE, INTEGER_COLUMNS } from './columns'
 import type { BuiltNetwork, Row } from './buildNetwork'
 
 type CxType = 'string' | 'double' | 'boolean' | 'integer' | 'long' | 'list_of_string' | 'list_of_double' | 'list_of_boolean'
@@ -52,6 +52,7 @@ export function toCx2(net: BuiltNetwork, opts: Cx2Options): { cx2: Cx2; nodeIds:
   }))
 
   const nodeDecl = declare([...net.nodes.values()].map((n) => n.row))
+  for (const c of INTEGER_COLUMNS) if (c in nodeDecl) nodeDecl[c] = { d: 'integer' }
   const edgeDecl = declare(net.edges.map((e) => e.row))
   // Desktop creates every channel column with a 0.0 default.
   for (const c of EVIDENCE) if (c.column in edgeDecl || net.edges.length) edgeDecl[c.column] = { d: 'double', v: 0 }

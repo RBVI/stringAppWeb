@@ -12,6 +12,7 @@ import {
   FormControlLabel,
   LinearProgress,
   Link,
+  MenuItem,
   Slider,
   Stack,
   Tab,
@@ -26,7 +27,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { changeConfidence, expandNetwork } from '../actions'
 import { useApis } from './useApis'
 import { Col, EVIDENCE } from '../model/columns'
-import { getNetworkMeta, isInferred, type StringNetworkMeta } from '../networkMeta'
+import { displayableDataUrl } from '../model/jensenNetwork'
+import { databaseOf, getNetworkMeta, isInferred, type StringNetworkMeta } from '../networkMeta'
 import { networkTypeLabel } from '../query'
 
 type Row = Record<string, ValueType>
@@ -103,6 +105,8 @@ function NetworkSection(props: {
   const [confidence, setConfidence] = useState(meta.confidence)
   const [additional, setAdditional] = useState(10)
   const [fromSelected, setFromSelected] = useState(false)
+  const [kind, setKind] = useState<'proteins' | 'compounds'>('proteins')
+  const database = databaseOf(meta)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
   useEffect(() => setConfidence(meta.confidence), [meta.confidence])
@@ -125,6 +129,7 @@ function NetworkSection(props: {
       <Typography variant="subtitle2">
         {meta.species.name} · {networkTypeLabel(meta.networkType)}
         {meta.dataVersion ? ` · STRING ${meta.dataVersion}` : ''}
+        {database === 'stitch' ? ' · STITCH' : database === 'string' ? ' · cross-species' : ''}
       </Typography>
       {isInferred(meta) && (
         <Typography variant="caption" color="text.secondary">
@@ -160,45 +165,62 @@ function NetworkSection(props: {
         </Stack>
       </Box>
 
-      <Stack direction="row" spacing={1} alignItems="center">
-        <TextField
-          size="small"
-          type="number"
-          label="Add interactors"
-          sx={{ width: 130 }}
-          inputProps={{ min: 1, max: 100 }}
-          value={additional}
-          disabled={busy}
-          onChange={(e) => setAdditional(Math.max(1, Math.min(100, Number(e.target.value) || 1)))}
-        />
-        <FormControlLabel
-          control={
-            <Checkbox
+      {database === 'string' ? null : (
+        <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
+          <TextField
+            size="small"
+            type="number"
+            label="Add interactors"
+            sx={{ width: 130 }}
+            inputProps={{ min: 1, max: 100 }}
+            value={additional}
+            disabled={busy}
+            onChange={(e) => setAdditional(Math.max(1, Math.min(100, Number(e.target.value) || 1)))}
+          />
+          <FormControlLabel
+            control={
+              <Checkbox
+                size="small"
+                checked={fromSelected}
+                disabled={busy || !selection.length}
+                onChange={(e) => setFromSelected(e.target.checked)}
+              />
+            }
+            label={<Typography variant="body2">to selected</Typography>}
+          />
+          {database === 'stitch' && (
+            <TextField
+              select
               size="small"
-              checked={fromSelected}
-              disabled={busy || !selection.length}
-              onChange={(e) => setFromSelected(e.target.checked)}
-            />
-          }
-          label={<Typography variant="body2">to selected</Typography>}
-        />
-        <Button
-          size="small"
-          variant="outlined"
-          disabled={busy}
-          onClick={() =>
-            run(async () => {
-              const n = await expandNetwork(apis, networkId, {
-                additionalNodes: additional,
-                fromNodeIds: fromSelected ? selection : undefined,
+              label="Add"
+              value={kind}
+              disabled={busy}
+              onChange={(e) => setKind(e.target.value as 'proteins' | 'compounds')}
+              sx={{ width: 120 }}
+            >
+              <MenuItem value="proteins">proteins</MenuItem>
+              <MenuItem value="compounds">compounds</MenuItem>
+            </TextField>
+          )}
+          <Button
+            size="small"
+            variant="outlined"
+            disabled={busy}
+            onClick={() =>
+              run(async () => {
+                const n = await expandNetwork(apis, networkId, {
+                  additionalNodes: additional,
+                  fromNodeIds: fromSelected ? selection : undefined,
+                  kind,
+                })
+                return n ? `Added ${n} interactors` : 'STRING found no more interactors at this confidence'
               })
-              return n ? `Added ${n} interactors` : 'STRING found no more interactors at this confidence'
-            })
-          }
-        >
-          Expand
-        </Button>
-      </Stack>
+            }
+          >
+            Expand
+          </Button>
+        </Stack>
+      )}
 
       {busy && <LinearProgress />}
       {message && (
@@ -236,7 +258,18 @@ function NodeCard({ row }: { row: Row }) {
   const stringId = str(row[Col.stringId])
   const uniprot = str(row[Col.canonical])
   const name = str(row[Col.display]) || str(row[Col.name])
-  const image = str(row[Col.image])
+  const compound = str(row[Col.nodeType]) === 'compound'
+  // Compounds carry their structure drawing in the STRING style column (string:data:image/...).
+  const style = str(row[Col.style])
+  const image =
+    str(row[Col.image]) || (style.startsWith('string:data:') ? displayableDataUrl(style.slice('string:'.length)) : '')
+  const cid = compound ? Number(stringId.replace(/^CID[ms]/, '')) : 0
+  const scores = [
+    [Col.diseaseScore, 'Disease score'],
+    [Col.tmScore, 'Text mining score'],
+    [Col.tmForeground, 'Abstracts mentioning it'],
+    [Col.interactorScore, 'Interactor score'],
+  ].filter(([c]) => typeof row[c] === 'number')
   return (
     <Stack direction="row" spacing={1}>
       {image && (
@@ -253,10 +286,16 @@ function NodeCard({ row }: { row: Row }) {
           ) : null}
         </Typography>
         <Typography variant="caption" color="text.secondary" component="div">
-          {str(row[Col.species])}
+          {compound ? 'compound' : str(row[Col.species])}
+          {row[Col.fullName] ? ` · ${str(row[Col.fullName])}` : ''}
         </Typography>
         <Stack direction="row" spacing={1} sx={{ my: 0.5, flexWrap: 'wrap' }}>
-          {stringId && (
+          {cid > 0 && (
+            <Link variant="caption" target="_blank" rel="noopener" href={`https://pubchem.ncbi.nlm.nih.gov/compound/${cid}`}>
+              PubChem
+            </Link>
+          )}
+          {stringId && !compound && (
             <Link variant="caption" target="_blank" rel="noopener" href={`https://string-db.org/network/${encodeURIComponent(stringId)}`}>
               STRING
             </Link>
@@ -272,9 +311,19 @@ function NodeCard({ row }: { row: Row }) {
             </Link>
           )}
         </Stack>
+        {scores.length > 0 && (
+          <Typography variant="caption" component="div" sx={{ mb: 0.5 }}>
+            {scores.map(([c, label]) => `${label}: ${Number(row[c]).toLocaleString(undefined, { maximumFractionDigits: 3 })}`).join(' · ')}
+          </Typography>
+        )}
         {row[Col.description] && (
           <Typography variant="body2" sx={{ fontSize: 12 }}>
             {str(row[Col.description])}
+          </Typography>
+        )}
+        {row[Col.smiles] && (
+          <Typography variant="caption" color="text.secondary" component="div" sx={{ fontFamily: 'monospace', wordBreak: 'break-all', mt: 0.5 }}>
+            {str(row[Col.smiles])}
           </Typography>
         )}
       </Box>
