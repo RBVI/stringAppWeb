@@ -15,6 +15,7 @@ import { initSettings } from './settings'
 const PANEL_ID = 'StringPanel'
 const SearchOptions = lazy(() => import('./ui/SearchOptions'))
 const StringPanel = lazy(() => import('./ui/StringPanel'))
+const EnrichmentPanel = lazy(() => import('./ui/EnrichmentPanel'))
 
 function reportUnmatched(apis: AppContextApis, unmatched: string[]): void {
   if (!unmatched.length) return
@@ -55,6 +56,13 @@ export const StringApp: CyAppWithLifecycle = {
       title: 'STRING',
       requires: { network: true },
       component: StringPanel,
+    },
+    {
+      slot: 'right-panel',
+      id: 'StringEnrichmentPanel',
+      title: 'STRING Enrichment',
+      requires: { network: true },
+      component: EnrichmentPanel,
     },
   ],
 

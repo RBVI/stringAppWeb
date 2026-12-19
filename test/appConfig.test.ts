@@ -19,6 +19,6 @@ describe('stringApp app config', () => {
     expect(app.id).toBe(meta.id)
     expect(app.version).toBe(meta.version)
     expect(app.mount).toBeTypeOf('function')
-    expect(app.resources?.map((r) => r.slot)).toEqual(['right-panel'])
+    expect(app.resources?.map((r) => r.slot)).toEqual(['right-panel', 'right-panel'])
   })
 })

@@ -9,7 +9,9 @@ style, so a network made here opens in Cytoscape Desktop as a STRING network.
 
 ## Status
 
-Phase 1 (core) is done:
+Phases 1 (core) and 2 (enrichment) are done.
+
+Core:
 
 - **STRING protein query** in the host's network search bar. "More Options"
   sets species (all 12,800 STRING species), confidence cutoff, maximum
@@ -27,13 +29,31 @@ Phase 1 (core) is done:
 - **Expand**: adds up to N more interactors, to the whole network or to the
   selected nodes, with their edges to every node already there.
 
+Enrichment, in a **STRING Enrichment** tab of the right panel:
+
+- **Retrieve** functional enrichment from STRING for the whole network or the
+  selected nodes, against the genome or another network as background, with
+  STRING's PPI enrichment (edges vs expected, p-value).
+- **Groups in a column** (desktop's cluster enrichment): one enrichment per
+  value of a node column, such as an MCL cluster, with maximum group count
+  and minimum group size. An "Enrichment table" menu switches between them.
+- **Filter** by category, remove redundant terms (Jaccard cutoff), and keep
+  only terms that contain every selected node.
+- Click a row to select its proteins.
+- **Charts**: split donut, full donut, donut slices, split pie or pie for the
+  top N terms or the terms picked in the color column. They use desktop's
+  `enrichmentTermsNames`, `enrichmentTermsIntegers` and
+  `enrichmentPassthrough` columns, mapped to custom graphics 4, and are
+  drawn by the enhancedGraphics web app, which must be installed.
+- **Export** the shown terms as TSV.
+- Results are kept in the app's network data and exported with the network.
+
 Planned, toward parity with desktop:
 
-1. **Enrichment**: functional enrichment table (bottom panel), filtering,
-   cluster enrichment, node charts (drawn through enhancedGraphicsWeb), export.
-2. **Other queries**: PubMed, disease, compound (STITCH), cross-species; text
-   mining; publications.
-3. **Node graphics**: glass-ball and flat node designs, STRING-style
+1. **Other queries**: PubMed, disease, compound (STITCH), cross-species; text
+   mining; publications (the publication terms from enrichment are already
+   kept).
+2. **Node graphics**: glass-ball and flat node designs, STRING-style
    (enhanced) labels, structure images on nodes. Desktop draws these through
    its own `string:` custom graphics, so this needs a node-graphics render hook.
 
@@ -48,6 +68,13 @@ Planned, toward parity with desktop:
   (`appData`, exported with the network). Cytoscape Web apps cannot yet write
   the network table, so after changing the confidence the `confidence score`
   network attribute keeps the value from the query.
+- Cytoscape Web apps have no bottom-panel slot yet, so enrichment is a
+  right-panel tab rather than desktop's bottom table panel.
+- Enrichment results are not written as Cytoscape tables
+  ("STRING Enrichment: All") or to the network-table PPI columns, which
+  web apps cannot create; they live in the app's network data instead.
+- No enrichment map network yet, and the palette is fixed to ColorBrewer
+  Paired (desktop's default).
 - A STRING network made elsewhere (for example in Cytoscape Desktop) is
   recognized from its node table; its confidence and network type are
   assumed (0.40, full network) until changed here.
