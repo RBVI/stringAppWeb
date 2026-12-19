@@ -1,0 +1,104 @@
+# stringApp for Cytoscape Web
+
+A Cytoscape Web app that queries [STRING](https://string-db.org) for protein
+networks: a port of the Cytoscape Desktop
+[stringApp](https://github.com/RBVI/stringApp).
+
+Networks use desktop stringApp's table columns, network attributes and STRING
+style, so a network made here opens in Cytoscape Desktop as a STRING network.
+
+## Status
+
+Phase 1 (core) is done:
+
+- **STRING protein query** in the host's network search bar. "More Options"
+  sets species (all 12,800 STRING species), confidence cutoff, maximum
+  additional interactors and network type (full, physical or regulatory).
+  As on desktop and the STRING site, a single protein with 0 interactors
+  gets 10.
+- The network gets desktop's node and edge columns, Jensen Lab TISSUES,
+  COMPARTMENTS and Pharos target data, and the STRING style: STRING colors,
+  edge width and opacity by score, and regulatory arrows and colors.
+- A **STRING panel** on the right shows the species, type and confidence,
+  and the details of the selected nodes (structure image, description, links
+  to STRING, UniProt and GeneCards) and edges (evidence channels).
+- **Change confidence**: raising it removes edges; lowering it fetches the
+  missing ones from STRING.
+- **Expand**: adds up to N more interactors, to the whole network or to the
+  selected nodes, with their edges to every node already there.
+
+Planned, toward parity with desktop:
+
+1. **Enrichment**: functional enrichment table (bottom panel), filtering,
+   cluster enrichment, node charts (drawn through enhancedGraphicsWeb), export.
+2. **Other queries**: PubMed, disease, compound (STITCH), cross-species; text
+   mining; publications.
+3. **Node graphics**: glass-ball and flat node designs, STRING-style
+   (enhanced) labels, structure images on nodes. Desktop draws these through
+   its own `string:` custom graphics, so this needs a node-graphics render hook.
+
+## Differences from desktop
+
+- The search bar is one line, so terms are split on spaces as well as
+  newlines, commas, semicolons and tabs.
+- Ambiguous terms take STRING's best match; desktop's "Resolve Ambiguous
+  Terms" dialog is not ported yet. Terms STRING cannot match are listed after
+  the query.
+- The app keeps species, confidence and network type in its own network data
+  (`appData`, exported with the network). Cytoscape Web apps cannot yet write
+  the network table, so after changing the confidence the `confidence score`
+  network attribute keeps the value from the query.
+- A STRING network made elsewhere (for example in Cytoscape Desktop) is
+  recognized from its node table; its confidence and network type are
+  assumed (0.40, full network) until changed here.
+
+## Development
+
+Needs a Cytoscape Web host with the app API's search-bar slot (the
+`development` branch of cytoscape/cytoscape-web, December 2026).
+
+```bash
+npm install        # npm 11; npm 10 crashes resolving these dependencies
+npm test
+npm run typecheck
+npm run dev        # serves remoteEntry.js on http://localhost:5480
+```
+
+Register the app in the host's `src/assets/apps.local.json`. The entry needs
+an `http(s)` `repository` URL, or the host skips it.
+
+```json
+{
+  "id": "stringApp",
+  "name": "stringApp",
+  "url": "http://localhost:5480/remoteEntry.js",
+  "author": "RBVI",
+  "description": "Query STRING for protein networks",
+  "version": "0.1.0",
+  "tags": ["networks", "string"],
+  "license": "BSD-2-Clause",
+  "repository": "https://github.com/RBVI/stringAppWeb"
+}
+```
+
+## Layout
+
+```text
+src/
+  StringApp.tsx         app config; registers the search provider and the panel
+  query.ts              the protein query: resolve, fetch, build, create, lay out
+  actions.ts            change confidence, expand network
+  networkMeta.ts        per-network data (species, confidence, type) in appData
+  settings.ts           query options, saved between sessions
+  api/                  STRING and Jensen Lab requests
+  model/columns.ts      desktop stringApp's column names
+  model/buildNetwork.ts STRING responses -> nodes and edges
+  model/style.ts        the STRING style as CX2
+  model/cx2.ts          nodes, edges and style -> one CX2 document
+  model/species.ts      desktop's species_v12.0.tsv
+  ui/                   search options, STRING panel
+```
+
+Desktop sources these come from are in `RBVI/stringApp`: `tasks/LoadInteractions`,
+`tasks/StringSearchTaskFactory`, `utils/JSONUtils`, `utils/ViewUtils`,
+`utils/ColumnNames`, `ui/SearchOptionsPanel` and `ui/StringCytoPanel`.
