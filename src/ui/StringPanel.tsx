@@ -30,6 +30,9 @@ import { Col, EVIDENCE } from '../model/columns'
 import { displayableDataUrl } from '../model/jensenNetwork'
 import { databaseOf, getNetworkMeta, isInferred, type StringNetworkMeta } from '../networkMeta'
 import { networkTypeLabel } from '../query'
+import { applyDisplay, enhancedLabelsOn } from '../graphics/display'
+import type { NodeDesign } from '../graphics/designs'
+import { setSettings, useSettings } from '../settings'
 
 type Row = Record<string, ValueType>
 const MAX_SHOWN = 50
@@ -228,6 +231,51 @@ function NetworkSection(props: {
           {message.text}
         </Alert>
       )}
+      <DisplaySection apis={apis} networkId={networkId} />
+    </Stack>
+  )
+}
+
+/**
+ * Desktop's display checkboxes. They are app settings, as on desktop; a
+ * change restyles the current network, and others as they are shown.
+ */
+function DisplaySection({ apis, networkId }: { apis: AppContextApis; networkId: IdType }) {
+  const settings = useSettings()
+  const labels = enhancedLabelsOn(settings)
+  const update = (patch: Parameters<typeof setSettings>[0]) => {
+    setSettings(patch)
+    applyDisplay(apis, networkId, { ...settings, ...patch })
+  }
+  const check = (label: string, checked: boolean, onChange: (v: boolean) => void, disabled = false) => (
+    <FormControlLabel
+      control={
+        <Checkbox size="small" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
+      }
+      label={<Typography variant="body2">{label}</Typography>}
+    />
+  )
+  return (
+    <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
+      <TextField
+        select
+        size="small"
+        label="Node design"
+        value={settings.nodeDesign}
+        onChange={(e) => update({ nodeDesign: e.target.value as NodeDesign })}
+        sx={{ width: 130 }}
+      >
+        <MenuItem value="flat">flat</MenuItem>
+        <MenuItem value="glass">glass ball</MenuItem>
+        <MenuItem value="plain">plain</MenuItem>
+      </TextField>
+      {check(
+        'structure images',
+        settings.structureImages,
+        (v) => update({ structureImages: v }),
+        settings.nodeDesign === 'plain',
+      )}
+      {check('STRING-style labels', labels, (v) => update({ enhancedLabels: v }))}
     </Stack>
   )
 }

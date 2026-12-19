@@ -11,7 +11,8 @@ import { setApis } from './appApis'
 import logo from './assets/string_logo.png?inline'
 import { compoundQuery, diseaseQuery, findDiseases, obviousDisease, pubmedQuery } from './queries'
 import { proteinQuery } from './query'
-import { initSettings } from './settings'
+import { createStringHook } from './graphics/hook'
+import { getSettings, initSettings } from './settings'
 
 const PANEL_ID = 'StringPanel'
 const ProteinOptions = lazy(() => import('./ui/SearchOptions').then((m) => ({ default: m.ProteinOptions })))
@@ -93,6 +94,18 @@ export const StringApp: CyAppWithLifecycle = {
 
     const saved = apis.appData.getGlobal('settings')
     initSettings(saved.success ? saved.data.value : undefined, (s) => apis.appData.setGlobal('settings', s))
+
+    // Desktop's `string:` custom graphics: the glass ball or flat design, with
+    // the structure image.
+    const hook = createStringHook({
+      settings: getSettings,
+      nodeCount: (networkId) => {
+        const r = apis.workspace.getNetworkSummary(networkId)
+        return r.success ? r.data.nodeCount : 0
+      },
+    })
+    const h = apis.nodeGraphics.setRenderHook(hook as unknown as Parameters<typeof apis.nodeGraphics.setRenderHook>[0])
+    if (!h.success) console.error('[stringApp] could not register the node graphics hook', h.error)
 
     const common = { icon: logo, website: 'https://string-db.org' }
     const providers = [

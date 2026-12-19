@@ -88,11 +88,35 @@ export interface StyleOptions {
   nodeNames: string[]
   /** Desktop's "Show STRING colors" setting. */
   stringColors?: boolean
+  /** Map custom graphics 1 to the `string:` graphics (glass ball or flat design). */
+  stringGraphics?: boolean
+  /** STRING-style labels in custom graphics 3, drawn by enhancedGraphics, for the plain label. */
+  enhancedLabels?: boolean
+  /** The network has STITCH compounds (desktop's useStitch). */
+  compounds?: boolean
 }
 
 export function stringStyle(opts: StyleOptions): Cx {
-  const nodeMapping: Cx = {
-    NODE_LABEL: passthrough(Col.display),
+  const nodeMapping: Cx = {}
+  if (opts.stringGraphics) nodeMapping.NODE_CUSTOMGRAPHICS_1 = passthrough(Col.style)
+  if (opts.enhancedLabels) nodeMapping.NODE_CUSTOMGRAPHICS_3 = passthrough(Col.enhancedLabel)
+  else nodeMapping.NODE_LABEL = passthrough(Col.display)
+  if (opts.compounds) {
+    // Desktop's STITCH mappings: wide rounded compounds, round proteins.
+    nodeMapping.NODE_WIDTH = discrete(Col.nodeType, 'string', [
+      ['compound', 100],
+      ['protein', 50],
+      ['protein group', 70],
+    ])
+    nodeMapping.NODE_HEIGHT = discrete(Col.nodeType, 'string', [
+      ['compound', 40],
+      ['protein', 50],
+      ['protein group', 70],
+    ])
+    nodeMapping.NODE_SHAPE = discrete(Col.nodeType, 'string', [
+      ['compound', 'round-rectangle'],
+      ['protein', 'ellipse'],
+    ])
   }
   if (opts.stringColors !== false) {
     nodeMapping.NODE_BACKGROUND_COLOR = discrete(Col.name, 'string', [...stringColors(opts.nodeNames)])
@@ -114,8 +138,11 @@ export function stringStyle(opts: StyleOptions): Cx {
         NODE_BACKGROUND_COLOR: '#C0C0C0',
         NODE_BACKGROUND_OPACITY: 1,
         NODE_BORDER_WIDTH: 0,
+        // Desktop's empty default: with STRING-style labels there is no label mapping.
+        NODE_LABEL: '',
         NODE_LABEL_COLOR: '#000000',
-        NODE_LABEL_FONT_SIZE: 10,
+        // Desktop raises the label to 12pt for STITCH networks.
+        NODE_LABEL_FONT_SIZE: opts.compounds ? 12 : 10,
       },
       edge: {
         EDGE_LINE_COLOR: DEFAULT_EDGE_COLOR,

@@ -9,7 +9,7 @@ style, so a network made here opens in Cytoscape Desktop as a STRING network.
 
 ## Status
 
-Phases 1 (core), 2 (enrichment) and 3 (other queries) are done.
+All four phases are done: core, enrichment, other queries and node graphics.
 
 Core:
 
@@ -71,11 +71,21 @@ Other queries, as more providers in the search bar and an Apps menu item:
   articles with year, title, FDR and genes, a link to PubMed, row selection
   and export.
 
-Planned, toward parity with desktop:
+Node graphics, desktop's `string:` custom graphics, drawn through the host's
+node graphics hook:
 
-1. **Node graphics**: glass-ball and flat node designs, STRING-style
-   (enhanced) labels, structure images on nodes. Desktop draws these through
-   its own `string:` custom graphics, so this needs a node-graphics render hook.
+- The **flat** design (desktop's default) or the **glass ball**, over the
+  node's color, so selected nodes take the host's selection color as
+  desktop turns them yellow. Compounds are drawn as pills.
+- **Structure images** inside the node, for networks of up to 300 nodes,
+  as desktop does.
+- **STRING-style labels**: desktop's label in custom graphics 3, drawn by
+  the enhancedGraphics app. On by default when that app is loaded.
+- The STRING panel has desktop's switches for all three. They are app
+  settings, as on desktop, and restyle the current network.
+- The style keeps desktop's mappings (custom graphics 1 from
+  `stringdb::STRING style`, 3 from `stringdb::enhancedLabel Passthrough`,
+  and STITCH's compound sizes and shapes), so it round-trips.
 
 ## Differences from desktop
 
@@ -105,6 +115,15 @@ Planned, toward parity with desktop:
   network. Desktop has no limit.
 - Cross-species networks cannot be expanded or have their confidence
   lowered.
+- The glass ball, enhancedGraphics charts and STRING-style labels all draw
+  on the same nodes only on a host with the `compose` node graphics feature
+  (cytoscape-web branch `feat/node-graphics-compose`). Without it, the first
+  app to draw a node is the only one drawn.
+- STRING's structure images do not allow fetching from a web page, so they
+  are not stored in `stringdb::STRING style` as desktop stores them. The
+  node shows the image from `stringdb::imageurl` instead, which leaves it
+  out of PNG exports, and tints it a little less than desktop.
+- The glass ball's drop shadow is left out.
 - A STRING network made elsewhere (for example in Cytoscape Desktop) is
   recognized from its node table; its confidence and network type are
   assumed (0.40, full network) until changed here.

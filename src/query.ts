@@ -20,6 +20,7 @@ import { addNodeInfo, applyAnnotation, buildNetwork, type BuiltNetwork, type Row
 import { Col } from './model/columns'
 import { toCx2 } from './model/cx2'
 import { loadSpecies, type Species } from './model/species'
+import { applyDisplay, enhancedLabelsOn } from './graphics/display'
 import { stringStyle } from './model/style'
 import { getSettings, type QuerySettings } from './settings'
 import { saveNetworkMeta, type StringDatabase, type StringNetworkMeta } from './networkMeta'
@@ -196,7 +197,10 @@ export function createStringNetwork(
   built: BuiltNetwork,
   opts: {
     name: string
-    settings: Pick<QuerySettings, 'confidence' | 'networkType' | 'stringColors' | 'species'>
+    settings: Pick<
+      QuerySettings,
+      'confidence' | 'networkType' | 'stringColors' | 'species' | 'nodeDesign' | 'enhancedLabels'
+    >
     dataVersion: string
     database?: StringDatabase
   },
@@ -205,9 +209,18 @@ export function createStringNetwork(
   const { cx2 } = toCx2(built, {
     name: opts.name,
     networkAttributes: networkAttributes(opts.settings, opts.dataVersion, opts.database),
-    visualProperties: stringStyle({ nodeNames, stringColors: opts.settings.stringColors }),
+    visualProperties: stringStyle({
+      nodeNames,
+      stringColors: opts.settings.stringColors,
+      stringGraphics: opts.settings.nodeDesign !== 'plain',
+      enhancedLabels: enhancedLabelsOn(opts.settings),
+      compounds: [...built.nodes.values()].some((n) => n.row[Col.nodeType] === 'compound'),
+    }),
   })
   const res = apis.network.createNetworkFromCx2({ cxData: cx2 })
   if (!res.success) throw new Error(`Could not create the network: ${res.error.message}`)
+  // The host gives a style without a label mapping its own `name` label, so
+  // the display options are set again on the network it made.
+  applyDisplay(apis, res.data.networkId, opts.settings)
   return res.data.networkId
 }

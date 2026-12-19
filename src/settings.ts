@@ -6,6 +6,7 @@
 import { useSyncExternalStore } from 'react'
 
 import type { NetworkType } from './api/string'
+import type { NodeDesign } from './graphics/designs'
 import { HUMAN, type Species } from './model/species'
 
 export interface QuerySettings {
@@ -18,6 +19,15 @@ export interface QuerySettings {
   networkType: NetworkType
   /** Desktop's "Show STRING colors". */
   stringColors: boolean
+  /** Desktop's "Show flat node design" / "Show glass ball effect", or neither. */
+  nodeDesign: NodeDesign
+  /** Desktop's "Show structure images". */
+  structureImages: boolean
+  /**
+   * Desktop's "Show STRING style labels", drawn by the enhancedGraphics app.
+   * Unset follows whether that app is loaded, as desktop does.
+   */
+  enhancedLabels?: boolean
 }
 
 export const DEFAULTS: QuerySettings = {
@@ -27,6 +37,8 @@ export const DEFAULTS: QuerySettings = {
   maxProteins: 100,
   networkType: 'functional',
   stringColors: true,
+  nodeDesign: 'flat',
+  structureImages: true,
 }
 
 let current: QuerySettings = DEFAULTS
